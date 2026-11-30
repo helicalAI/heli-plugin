@@ -12,7 +12,7 @@ Nothing starts on its own: every run is priced first and only launches after you
 
 Use it from a client that runs on your computer: **Claude Code** or **Codex** (CLI or IDE
 extension). There the assistant has your shell and network, so it can upload a dataset,
-download the embeddings a run produces and analyse them itself, for example with a UMAP.
+download the embeddings a run produces and analyse them itself.
 
 Web chat apps (ChatGPT, claude.ai) can still start runs and follow them, but their assistant
 runs code in a sandbox that may have no internet access. In ChatGPT on the web it has
