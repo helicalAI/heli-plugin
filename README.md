@@ -8,6 +8,17 @@ on your own labelled data.
 Runs execute on Helical's GPUs and are paid for with the credits in your Helical account.
 Nothing starts on its own: every run is priced first and only launches after you approve it.
 
+## Where it works best
+
+Use it from a client that runs on your computer: **Claude Code** or **Codex** (CLI or IDE
+extension). There the assistant has your shell and network, so it can upload a dataset,
+download the embeddings a run produces and analyse them itself, for example with a UMAP.
+
+Web chat apps (ChatGPT, claude.ai) can still start runs and follow them, but their assistant
+runs code in a sandbox that may have no internet access. In ChatGPT on the web it has
+none, so the assistant can't move files to or from Helical, and can't install packages
+such as `umap-learn` to analyse results.
+
 ## Skills
 
 | Skill | What it does |
