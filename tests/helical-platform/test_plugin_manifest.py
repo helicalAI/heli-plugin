@@ -134,22 +134,21 @@ class OpenAIListingTests(unittest.TestCase):
             with self.subTest(field=field):
                 self.assertNotIn(field, review)
 
-    def test_icons_resolve_to_square_pngs_inside_the_plugin(self):
-        """Both directories take the icon from a file in the plugin. OpenAI accepts
-        48 px up; Claude's directory wants 512 to 2048, so that is the range held."""
-        icons = {
-            "composerIcon": OPENAI_INTERFACE["composerIcon"],
-            "logo": OPENAI_INTERFACE["logo"],
-            "claude icon": CLAUDE_MANIFEST["icon"],
-        }
-        for field, rel in icons.items():
-            with self.subTest(field=field):
-                self.assertTrue(rel.startswith("./"), "paths must be ./-relative")
-                path = (PLUGIN / rel).resolve()
-                self.assertTrue(path.is_relative_to(PLUGIN.resolve()))
-                width, height = png_size(path)
-                self.assertEqual(width, height)
-                self.assertTrue(512 <= width <= 2048)
+    def test_the_icon_is_the_only_image_and_only_the_claude_manifest_names_it(self):
+        """In a new plugin the Anthropic Directory refuses any image but the icon at
+        .claude-plugin/icon.png, and counts that one too when other text points to it.
+        OpenAI's icon fields are added to its zip only (scripts/release.py). OpenAI
+        accepts 48 px up; Claude's directory wants 512 to 2048, so that is the range held."""
+        self.assertEqual(CLAUDE_MANIFEST["icon"], "./.claude-plugin/icon.png")
+        files = [p for p in PLUGIN.rglob("*") if p.is_file()]
+        binary = {p.relative_to(PLUGIN).as_posix() for p in files if b"\0" in p.read_bytes()}
+        self.assertEqual(binary, {".claude-plugin/icon.png"})
+        naming = {p.relative_to(PLUGIN).as_posix() for p in files
+                  if p.suffix != ".png" and "icon.png" in p.read_text()}
+        self.assertEqual(naming, {".claude-plugin/plugin.json"})
+        width, height = png_size(PLUGIN / ".claude-plugin" / "icon.png")
+        self.assertEqual(width, height)
+        self.assertTrue(512 <= width <= 2048)
 
 
 class ClientParityTests(unittest.TestCase):

@@ -48,7 +48,7 @@ def run_git(repo: Path, *args: str) -> str:
 def write_plugin(repo: Path, name: str = "demo", version: str = "1.0.0") -> Path:
     """A minimal plugin shaped like plugins/helical-platform."""
     root = repo / "plugins" / name
-    interface = {"logo": "./assets/icon.png", "composerIcon": "./assets/icon.png"}
+    interface = {"displayName": name}
     files = {
         "plugin.json": json.dumps(
             {"name": name, "version": version,
@@ -56,7 +56,7 @@ def write_plugin(repo: Path, name: str = "demo", version: str = "1.0.0") -> Path
         ),
         ".claude-plugin/plugin.json": json.dumps({"name": name, "version": version}),
         "mcp.json": "{}",
-        "assets/icon.png": "png",
+        ".claude-plugin/icon.png": "png",
         "skills/hello/SKILL.md": "# hello",
         "tests/test_demo.py": "",
     }
@@ -192,6 +192,28 @@ class PackageTests(GitRepoTestCase):
         self.assertEqual(years, {2001}, "the generated mcp.json must carry the commit time")
         self.assertEqual(len(attrs), 1, "the generated mcp.json must get the same mode as the rest")
         self.assertNotIn("$schema", json.loads((self.repo / "plugins/demo/mcp.json").read_text()))
+
+    def test_the_zip_moves_the_icon_where_openai_reads_it_and_the_repo_does_not(self):
+        """The Anthropic Directory counts the icon as a refused image when any text but
+        its own icon field points at it, so the repo has no OpenAI icon fields; only
+        the zip carries them."""
+        [path] = release.package(self.repo, self.dist)
+        with zipfile.ZipFile(path) as zf:
+            interface = json.loads(zf.read("demo/plugin.json"))["extensions"]["com.openai"]["interface"]
+            icon = zf.read("demo/assets/icon.png")
+            attrs = {zf.getinfo(n).external_attr
+                     for n in ("demo/assets/icon.png", "demo/plugin.json", "demo/mcp.json")}
+        self.assertEqual(icon, b"png")
+        self.assertEqual(interface, {"displayName": "demo", "composerIcon": "./assets/icon.png",
+                                     "logo": "./assets/icon.png"})
+        self.assertEqual(len(attrs), 1, "the added files must get the same mode as the rest")
+
+    def test_package_fails_without_the_icon(self):
+        """Packaged anyway, the OpenAI zip would carry no logo and pass check_zip."""
+        (self.repo / "plugins/demo/.claude-plugin/icon.png").unlink()
+        commit(self.repo)
+        with self.assertRaisesRegex(release.ReleaseError, ".claude-plugin/icon.png"):
+            release.package(self.repo, self.dist)
 
     def test_a_schema_already_in_mcp_json_is_kept(self):
         (self.repo / "plugins/demo/mcp.json").write_text(json.dumps({"$schema": "custom"}))

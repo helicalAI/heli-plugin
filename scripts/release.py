@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +30,13 @@ MAX_ZIP_ENTRIES = 5000
 # Directory refuses the same field from organizations it has not verified, so the
 # repo's mcp.json leaves it out and build_zip adds it to the OpenAI zip only.
 MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+
+# The Anthropic Directory refuses, in a new plugin, any image other than the icon at
+# CLAUDE_ICON, and counts that icon too when other text points to it. OpenAI reads its
+# logo and composer icon from the interface in plugin.json. So the repo keeps the one
+# icon and no OpenAI icon fields, and build_zip adds a copy at assets/icon.png and both
+# fields to the OpenAI zip only.
+CLAUDE_ICON = ".claude-plugin/icon.png"
 
 # The version becomes part of a git tag, so it has to be a plain semantic version.
 SEMVER = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
@@ -115,10 +123,20 @@ def build_zip(repo: Path, plugin: Plugin, dist: Path, ref: str = "HEAD") -> Path
         # includes the plugin root.
         pathspecs.append(":!mcp.json")
         virtual.append(f"--add-virtual-file={plugin.name}/mcp.json:{mcp_json}")
-    git(
-        repo, "archive", "--format=zip", f"--prefix={plugin.name}/", f"--mtime={committed}",
-        *virtual, "-o", str(out), f"{ref}:{plugin.path}", *pathspecs,
-    )
+    # Same swap for plugin.json (see CLAUDE_ICON). The icon is binary, so it goes in
+    # with --add-file, which names the entry after the last --prefix before it and the
+    # file's basename, and stamps it with --mtime like the rest.
+    manifest, icon = openai_icon(repo, plugin, ref)
+    pathspecs.append(":!plugin.json")
+    virtual.append(f"--add-virtual-file={plugin.name}/plugin.json:{manifest}")
+    with tempfile.TemporaryDirectory() as tmp:
+        icon_file = Path(tmp) / "icon.png"
+        icon_file.write_bytes(icon)
+        git(
+            repo, "archive", "--format=zip", f"--mtime={committed}", *virtual,
+            f"--prefix={plugin.name}/assets/", f"--add-file={icon_file}",
+            f"--prefix={plugin.name}/", "-o", str(out), f"{ref}:{plugin.path}", *pathspecs,
+        )
     return out
 
 
@@ -133,6 +151,23 @@ def openai_mcp_json(repo: Path, plugin: Plugin, ref: str = "HEAD") -> str | None
     if "$schema" in config:
         return None
     return json.dumps({"$schema": MCP_SCHEMA, **config}, indent=2) + "\n"
+
+
+def openai_icon(repo: Path, plugin: Plugin, ref: str = "HEAD") -> tuple[str, bytes]:
+    """The plugin's committed plugin.json with the OpenAI icon fields pointing at
+    assets/icon.png, and the bytes of the icon at CLAUDE_ICON to package there."""
+    try:
+        icon = subprocess.run(
+            ["git", "-C", str(repo), "show", f"{ref}:{plugin.path}/{CLAUDE_ICON}"],
+            check=True, capture_output=True,
+        ).stdout
+    except subprocess.CalledProcessError as e:
+        raise ReleaseError(f"{plugin.path}/{CLAUDE_ICON}: {e.stderr.decode().strip()}") from e
+    manifest = json.loads(git(repo, "show", f"{ref}:{plugin.path}/plugin.json"))
+    manifest["extensions"]["com.openai"]["interface"].update(
+        composerIcon="./assets/icon.png", logo="./assets/icon.png"
+    )
+    return json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", icon
 
 
 def asset_refs(value: object) -> set[str]:

@@ -111,9 +111,10 @@ your estimate. Each model needs its own yes, against its own quote.
 ## 6. Download and score
 
 `getRunDetails({ runId })` until `succeeded`, then `downloadArtifact({ artifactId })` for
-the embedding matrix and fetch it with `curl`. If the artifact carries cell ids, join on
-them. If it is a bare matrix, check its row count equals your file's cell count before
-assuming the rows follow your file's order, and say you assumed it.
+the embedding matrix and download its `url` with a plain HTTP GET. If the artifact
+carries cell ids, join on them. If it is a bare matrix, check its row count equals your
+file's cell count before assuming the rows follow your file's order, and say you assumed
+it.
 
 Score **within each cell type**, using cosine distance in each model's own space:
 

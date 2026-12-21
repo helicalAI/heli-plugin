@@ -1,8 +1,8 @@
 {
   "name": "helical-platform",
   "displayName": "Helical",
-  "version": "1.0.8",
-  "description": "Compute embeddings with Helical foundation models, hosted on Helical's GPUs or locally on your own GPU with the open-source package.",
+  "version": "1.0.9",
+  "description": "Compute embeddings with Helical foundation models, hosted on Helical's GPUs.",
   "author": {
     "name": "Helical",
     "email": "support@helical-ai.com",
@@ -11,7 +11,7 @@
   "homepage": "https://helical.bio",
   "repository": "https://github.com/helicalAI/heli-plugin",
   "license": "AGPL-3.0-or-later",
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://helical.bio/plugin/privacy",
   "termsOfServiceUrl": "https://helical.bio/plugin/terms",
   "supportUrl": "https://console.helical.bio/contact",
