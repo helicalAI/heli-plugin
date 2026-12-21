@@ -37,8 +37,9 @@ Then open a PR into `develop`. CI (`ci.yml`) runs `make check` on it.
    rejects it, fix the plugin on `develop` and push: nothing is tagged or released yet,
    so no version bump is needed, and the comment gets the new zip. Nothing enforces
    this step; the reviewer checks it before merging. A new zip is needed only when
-   `plugin.json`, `skills/`, `assets/` or `mcp.json` changed. Changes to the hosted
-   MCP server do not need one; OpenAI rescans the server.
+   `plugin.json`, `skills/`, `.claude-plugin/icon.png`, `mcp.json` or the packaging in
+   `scripts/release.py` changed. Changes to the hosted MCP server do not need one;
+   OpenAI rescans the server.
 4. **Merge it.** `release.yml` runs `make check`, then for every plugin with a new
    version creates the tag `<name>-v<version>` and a GitHub Release with
    `<name>-<version>.zip` attached. It is the same zip, byte for byte, as the one
@@ -69,6 +70,11 @@ make release-plan     # which plugins a merge to main would release (fetches tag
   committed one must not have it. OpenAI finds no MCP server in an `mcp.json` without
   it and refuses the plugin's `test_cases`. The Anthropic Directory scans the repo and
   refuses the field from organizations it has not verified.
+- The zip's icon sits at `assets/icon.png`, copied from `.claude-plugin/icon.png`, and its
+  `plugin.json` gains the OpenAI `logo` and `composerIcon` fields pointing there
+  (`openai_icon` in `scripts/release.py`); the committed manifest must not have them. In
+  a new plugin the Anthropic Directory refuses any image but `.claude-plugin/icon.png`,
+  and counts that one too when other text points to it.
 - `make package` fails on what OpenAI would reject: files beside the plugin directory,
   a missing `plugin.json` or referenced asset, a file under `skills/` that is not a
   skill directory with a `SKILL.md`, symlinks, more than 5,000 entries or more than

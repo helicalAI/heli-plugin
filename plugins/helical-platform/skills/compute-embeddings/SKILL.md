@@ -87,9 +87,10 @@ of one.
 `artifact_type`, `display_name` and `s3_key`. The embedding matrix has `artifact_type`
 `"embedding"`.
 
-`downloadArtifact({ artifactId })` returns a presigned URL. Fetch it with
-`curl -o '<fileName>' '<url>'`; it needs no auth header and expires within an hour. It
-serves one file of any size, binary included, but not a directory.
+`downloadArtifact({ artifactId })` returns a presigned `url` and a `fileName`. Download
+`url` with a plain HTTP GET and save it as `fileName`; it needs no auth header and
+expires within an hour. It serves one file of any size, binary included, but not a
+directory.
 
 If the matrix carries cell ids, join on them. If it is a bare matrix, check its row count
 equals the dataset's `cellCount` before assuming its rows follow the dataset's order, and
