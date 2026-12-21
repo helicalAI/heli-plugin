@@ -94,7 +94,7 @@ plugins/helical-platform/
 ├── plugin.json                 # OpenAI / Codex manifest (Agent Plugins format; listing under extensions.com.openai)
 ├── .claude-plugin/plugin.json  # Claude Code plugin manifest (same metadata; tests keep them in sync)
 ├── mcp.json                    # the remote MCP endpoint the plugin connects to (shared)
-├── assets/icon.png             # listing icon for both directories
+├── .claude-plugin/icon.png     # listing icon; the OpenAI zip gets a copy at assets/icon.png
 └── skills/
     ├── check-credits/
     ├── compute-embeddings/

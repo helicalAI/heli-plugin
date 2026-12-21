@@ -6,7 +6,7 @@
     "url": "https://helical.bio"
   },
   "metadata": {
-    "description": "Helical foundation models for single-cell data: hosted embeddings and fine-tuning, or local runs on your own GPU."
+    "description": "Helical foundation models for single-cell data: hosted embeddings and fine-tuning."
   },
   "plugins": [
     {
